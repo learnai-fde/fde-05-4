@@ -1,19 +1,25 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=68,<76"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "fde-05-4"
-version = "0.1.0"
-description = "Production tracing summaries, threshold alerts, and incident runbook plans"
-requires-python = ">=3.11"
-dependencies = ["pydantic>=2.6,<3"]
+version = "0.3.7"
+description = "Grouped telemetry, alert lifecycle, routing controls, and incident runbooks"
+requires-python = ">=3.11,<3.14"
+dependencies = ["pydantic>=2.7,<3"]
 
 [project.optional-dependencies]
-dev = ["pytest>=8.0,<9"]
+dev = ["pytest==8.3.4"]
+integration = [
+  "opentelemetry-api==1.29.0",
+  "opentelemetry-sdk==1.29.0",
+  "opentelemetry-exporter-otlp-proto-grpc==1.29.0",
+]
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = "-ra"
