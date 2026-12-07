@@ -1,4 +1,4 @@
-name: Python tests
+name: Python tests and OpenTelemetry Collector integration
 
 on:
   push:
@@ -22,7 +22,32 @@ jobs:
       - name: Install package and test dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -e ".[dev]"
+          python -m pip install -e ".[dev,integration]"
 
-      - name: Run tests
+      - name: Run unit and fixture tests
         run: python -m pytest -v
+
+      - name: Start pinned OpenTelemetry Collector
+        run: docker compose -f tests/integration/compose.yaml up -d --wait
+
+      - name: Wait for the Collector OTLP/gRPC port
+        run: |
+          for attempt in {1..30}; do
+            if bash -c '</dev/tcp/127.0.0.1/4317' 2>/dev/null; then exit 0; fi
+            sleep 2
+          done
+          echo "Collector did not open port 4317" >&2
+          exit 1
+
+      - name: Send real OTLP spans through the Collector
+        run: python tests/integration/send_otlp.py
+
+      - name: Verify Collector received and exported the spans
+        run: |
+          docker compose -f tests/integration/compose.yaml logs --no-color collector > collector.log
+          grep -q "northwind.collector.integration" collector.log
+          grep -q "service.name" collector.log
+
+      - name: Stop Collector
+        if: always()
+        run: docker compose -f tests/integration/compose.yaml down -v
